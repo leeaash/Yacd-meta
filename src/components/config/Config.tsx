@@ -16,6 +16,7 @@ import {
 import Input from '~/components/shared/Input';
 import Select from '~/components/shared/Select';
 import { Selection2 } from '~/components/shared/Selection';
+import { Skeleton, SkeletonText } from '~/components/shared/Skeleton';
 import Switch from '~/components/shared/SwitchThemed';
 import TrafficChartSample from '~/components/shared/TrafficChartSample';
 import { useConfigPage } from '~/modules/config/hooks';
@@ -33,6 +34,7 @@ import { ClashGeneralConfig, DispatchFn, TabTitleConfig } from '~/store/types';
 import { ClashAPIConfig } from '~/types';
 
 import s0 from './Config.module.scss';
+import { FontSettings } from './FontSettings';
 import { TabTitleSettings } from './TabTitleSettings';
 
 const YACD_REPO_URL = 'https://github.com/metacubex/yacd';
@@ -45,13 +47,50 @@ type Props = {
   tabTitle: TabTitleConfig;
 };
 
+/**
+ * configs 在首次拉取前是 store 里的硬编码默认值（端口 7890 之类），
+ * 先拿它渲染表单会闪出一组假数据，所以等 haveFetchedConfig 再换成真表单
+ */
 export default function Config({
-  dispatch,
-  configs,
-  selectedChartStyleIndex,
-  apiConfig,
-  tabTitle,
-}: Props) {
+  haveFetchedConfig,
+  ...props
+}: Props & { haveFetchedConfig: boolean }) {
+  if (!haveFetchedConfig) return <ConfigSkeleton />;
+  return (
+    <React.Suspense fallback={<ConfigSkeleton />}>
+      <ConfigContent {...props} />
+    </React.Suspense>
+  );
+}
+
+const SKELETON_FIELD_COUNTS = [6, 4, 6];
+
+function ConfigSkeleton() {
+  return (
+    <div className={s0.root} aria-busy>
+      {SKELETON_FIELD_COUNTS.map((fieldCount, i) => (
+        <div key={i} className={s0.card}>
+          <div className={s0.sectionTitle}>
+            <Skeleton width={20} height={20} radius={5} />
+            <SkeletonText width={96} />
+          </div>
+          <div className={s0.section}>
+            {Array.from({ length: fieldCount }, (_, j) => (
+              <div key={j}>
+                <div className={s0.label}>
+                  <SkeletonText width={j % 2 ? 72 : 104} />
+                </div>
+                <Skeleton height={36} radius={8} />
+              </div>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function ConfigContent({ dispatch, configs, selectedChartStyleIndex, apiConfig, tabTitle }: Props) {
   const { t, i18n } = useTranslation();
 
   const { selectChartStyleIndex, updateAppConfig } = useStoreActions();
@@ -261,7 +300,7 @@ export default function Config({
               </div>
             )}
             <div>
-              <div className={s0.label}>Reload</div>
+              <div className={s0.label}>{t('label_reload')}</div>
               <Button
                 start={<RotateCw size={16} />}
                 label={t('reload_config_file')}
@@ -272,7 +311,7 @@ export default function Config({
             </div>
             {isMihomo && (
               <div>
-                <div className={s0.label}>GEO Databases</div>
+                <div className={s0.label}>{t('label_geo_databases')}</div>
                 <Button
                   start={<DownloadCloud size={16} />}
                   label={t('upgrade_geo')}
@@ -283,7 +322,7 @@ export default function Config({
               </div>
             )}
             <div>
-              <div className={s0.label}>FakeIP</div>
+              <div className={s0.label}>{t('label_fake_ip')}</div>
               <Button
                 start={<Trash2 size={16} />}
                 label={t('flush_fake_ip_pool')}
@@ -294,7 +333,7 @@ export default function Config({
             </div>
             {isMihomo && (
               <div>
-                <div className={s0.label}>Restart</div>
+                <div className={s0.label}>{t('label_restart')}</div>
                 <Button
                   start={<RotateCw size={16} />}
                   label={t('restart_core')}
@@ -334,6 +373,8 @@ export default function Config({
               />
             </div>
 
+            <FontSettings />
+
             {isMihomo ? null : (
               <div>
                 <div className={s0.label}>Yacd</div>
@@ -349,7 +390,6 @@ export default function Config({
               {!isMihomo && version.version ? (
                 <VersionLine version={version.version} link={coreMeta.link} />
               ) : null}
-              <div className={s0.label}>Action</div>
               <Button
                 start={<LogOut size={16} />}
                 label={t('switch_backend')}
@@ -358,7 +398,6 @@ export default function Config({
             </div>
 
             <div className={s0.fullRow}>
-              <div className={s0.label}>{t('tab_title')}</div>
               <TabTitleSettings
                 config={tabTitle}
                 onChange={(next) => updateAppConfig('tabTitle', next)}

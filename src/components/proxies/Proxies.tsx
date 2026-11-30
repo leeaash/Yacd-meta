@@ -1,12 +1,15 @@
 import cx from 'clsx';
 import * as React from 'react';
 
+import { GroupKindFilter } from '~/components/proxies/GroupKindFilter';
 import { ProxiesHeader } from '~/components/proxies/ProxiesHeader';
+import { ProxiesSkeleton } from '~/components/proxies/ProxiesSkeleton';
 import { ProxyGroup } from '~/components/proxies/ProxyGroup';
 import { ProxyProvider } from '~/components/proxies/ProxyProvider';
 import {
   useCollapseAll,
   useDelayMapping,
+  useGroupKindFilter,
   useProxiesPage,
   useProxiesQuery,
   useTestAllLatency,
@@ -25,7 +28,15 @@ type Props = {
   appConfig: ProxiesAppConfig;
 };
 
-export default function Proxies({ collapsibleIsOpen, apiConfig, appConfig }: Props) {
+export default function Proxies(props: Props) {
+  return (
+    <React.Suspense fallback={<ProxiesSkeleton proxiesLayout={props.appConfig.proxiesLayout} />}>
+      <ProxiesContent {...props} />
+    </React.Suspense>
+  );
+}
+
+function ProxiesContent({ collapsibleIsOpen, apiConfig, appConfig }: Props) {
   // the panel's configured test URL only feeds the latency-color threshold here;
   // the actual URL used per request is resolved in the mutation hooks
   const httpsLatencyTest = appConfig.latencyTestUrl.startsWith('https://');
@@ -35,8 +46,10 @@ export default function Proxies({ collapsibleIsOpen, apiConfig, appConfig }: Pro
   const delay = useDelayMapping(proxies, dataUpdatedAt);
 
   // 搜索同时作用于代理组/提供商本身和它们旗下的节点
-  const visibleGroupNames = useVisibleGroupNames(groupNames, proxies);
+  const searchedGroupNames = useVisibleGroupNames(groupNames, proxies);
   const visibleProviders = useVisibleProviders(proxyProviders);
+  const kindFilter = useGroupKindFilter(groupNames, searchedGroupNames, proxies);
+  const visibleGroupNames = kindFilter.groupNames;
 
   const {
     isSettingsOpen,
@@ -80,25 +93,34 @@ export default function Proxies({ collapsibleIsOpen, apiConfig, appConfig }: Pro
 
   const content =
     activeTab === 'proxies' ? (
-      <div className={containerClassName}>
-        {proxyGroups.map((column, i) => (
-          <div key={i} className={s0.column}>
-            {column.map(({ name, i: originalIndex }) => (
-              <div className={s0.group} key={name} style={{ order: originalIndex }}>
-                <ProxyGroup
-                  name={name}
-                  delay={delay}
-                  apiConfig={apiConfig}
-                  appConfig={appConfig}
-                  proxies={proxies}
-                  isOpen={Boolean(collapsibleIsOpen[`proxyGroup:${name}`])}
-                  httpsLatencyTest={httpsLatencyTest}
-                />
-              </div>
-            ))}
-          </div>
-        ))}
-      </div>
+      <>
+        {kindFilter.available ? (
+          <GroupKindFilter
+            value={kindFilter.filter}
+            onChange={kindFilter.setFilter}
+            counts={kindFilter.counts}
+          />
+        ) : null}
+        <div className={containerClassName}>
+          {proxyGroups.map((column, i) => (
+            <div key={i} className={s0.column}>
+              {column.map(({ name, i: originalIndex }) => (
+                <div className={s0.group} key={name} style={{ order: originalIndex }}>
+                  <ProxyGroup
+                    name={name}
+                    delay={delay}
+                    apiConfig={apiConfig}
+                    appConfig={appConfig}
+                    proxies={proxies}
+                    isOpen={Boolean(collapsibleIsOpen[`proxyGroup:${name}`])}
+                    httpsLatencyTest={httpsLatencyTest}
+                  />
+                </div>
+              ))}
+            </div>
+          ))}
+        </div>
+      </>
     ) : (
       <div className={containerClassName}>
         {providers.map((column, i) => (
@@ -131,7 +153,7 @@ export default function Proxies({ collapsibleIsOpen, apiConfig, appConfig }: Pro
       <ProxiesHeader
         activeTab={activeTab}
         setActiveTab={setActiveTab}
-        groupCount={visibleGroupNames.length}
+        groupCount={searchedGroupNames.length}
         providerCount={proxyProviders.length}
         visibleProviderCount={visibleProviders.length}
         appConfig={appConfig}

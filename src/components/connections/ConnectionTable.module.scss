@@ -54,15 +54,32 @@
   color: var(--color-text-secondary);
   white-space: nowrap;
   user-select: none;
+}
+
+/*
+ * 列头里负责排序的那部分。不撑满列宽：漏斗要紧跟在标题后面，放到列的右边缘会挨着
+ * 下一列的标题，看起来像是下一列的
+ */
+.headSort {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  align-self: stretch;
+  gap: 3px;
+  min-width: 0;
 
   &:focus-visible {
     outline: 2px solid var(--color-focus-blue);
     outline-offset: -2px;
     border-radius: 4px;
   }
+
+  .cellRight > & {
+    justify-content: flex-end;
+  }
 }
 
-.headCellSortable {
+.headCellSortable .headSort {
   cursor: pointer;
 
   &:hover {
@@ -73,7 +90,7 @@
 .headCellActive {
   color: var(--color-focus-blue);
 
-  &:hover {
+  .headSort:hover {
     color: var(--color-focus-blue);
   }
 }
@@ -102,6 +119,26 @@
 
 .mobileList {
   overflow-x: hidden;
+}
+
+// 骨架行数按高屏取的，矮屏上多出来的裁掉
+.skeletonList {
+  height: 100%;
+  overflow: hidden;
+}
+
+// 同 .row 的网格和行高，但不可点
+.skeletonRow {
+  display: grid;
+  align-items: center;
+  height: 44px;
+}
+
+// 同 ConnectionCard 的 .card 外框尺寸
+.cardSkeleton {
+  height: 112px;
+  margin-bottom: 8px;
+  border-radius: 14px;
 }
 
 .rowWrap {

@@ -42,19 +42,37 @@ export default function Connections({ apiConfig }: Props) {
   const { visibleColumns, addColumn, removeColumn, setColumns, resetColumns } =
     useConnectionColumns();
 
-  const { conns, closedConns, total, isRefreshPaused, toggleIsRefreshPaused, closeAllConnections } =
-    useConnectionsStream(apiConfig, sourceMap);
+  const {
+    conns,
+    closedConns,
+    total,
+    isLoading,
+    isRefreshPaused,
+    toggleIsRefreshPaused,
+    closeAllConnections,
+  } = useConnectionsStream(apiConfig);
+
+  const isClosedTab = activeTab === 'closed';
 
   const {
     filterKeyword,
     setFilterKeyword,
-    filterSourceIpStr,
-    setFilterSourceIpStr,
+    columnFilters,
+    setColumnFilter,
+    filterableColumns,
+    getFilterOptions,
     filteredConns,
     filteredClosedConns,
-    connIpSet,
     isFiltering,
-  } = useConnectionFilters({ conns, closedConns, sourceMap, settings, t });
+  } = useConnectionFilters({
+    conns,
+    closedConns,
+    isClosedTab,
+    columns: visibleColumns,
+    sourceMap,
+    settings,
+    t,
+  });
 
   const stats = useConnectionStats(conns, total);
 
@@ -71,7 +89,6 @@ export default function Connections({ apiConfig }: Props) {
     });
   }, []);
 
-  const isClosedTab = activeTab === 'closed';
   const rows = isClosedTab ? filteredClosedConns : filteredConns;
   const poolSize = isClosedTab ? closedConns.length : conns.length;
 
@@ -97,11 +114,8 @@ export default function Connections({ apiConfig }: Props) {
       <ConnectionsHeader
         activeTab={activeTab}
         setActiveTab={setActiveTab}
-        activeCount={filteredConns.length}
-        closedCount={filteredClosedConns.length}
-        connIpSet={connIpSet}
-        filterSourceIpStr={filterSourceIpStr}
-        setFilterSourceIpStr={setFilterSourceIpStr}
+        activeCount={isLoading ? undefined : filteredConns.length}
+        closedCount={isLoading ? undefined : filteredClosedConns.length}
         filterKeyword={filterKeyword}
         setFilterKeyword={setFilterKeyword}
         isRefreshPaused={isRefreshPaused}
@@ -112,10 +126,11 @@ export default function Connections({ apiConfig }: Props) {
         onOpenSettings={() => setIsSettingsOpen(true)}
       />
 
-      <ConnectionStats {...stats} />
+      <ConnectionStats {...stats} isLoading={isLoading} />
 
       <div className={s.tableArea}>
         <ConnectionTable
+          isLoading={isLoading}
           data={sortedRows}
           totalCount={poolSize}
           columns={visibleColumns}
@@ -124,6 +139,10 @@ export default function Connections({ apiConfig }: Props) {
           isClosed={isClosedTab}
           fullChain={settings.fullChain}
           onCloseConn={closeConn}
+          columnFilters={columnFilters}
+          setColumnFilter={setColumnFilter}
+          filterableColumns={filterableColumns}
+          getFilterOptions={getFilterOptions}
         />
       </div>
 
