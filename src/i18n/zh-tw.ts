@@ -244,6 +244,8 @@ export const data = {
   host: '主機',
   port: '連接埠',
   secret: '金鑰',
+  backend_alias: '別名',
+  backend_alias_placeholder: '例如：路由器、VPS',
   optional: '選填',
   add_backend: '新增',
   save_backend: '儲存',
@@ -255,6 +257,7 @@ export const data = {
   backend_test_not_clash: '該位址不是 Clash API',
   cancel_edit: '取消',
   edit_backend: '修改此後端',
+  duplicate_backend: '複製此後端',
   saved_backends: '已儲存的後端',
   no_saved_backends: '尚未新增任何後端',
   backend_in_use: '使用中',
@@ -274,4 +277,6 @@ export const data = {
   switcher_search_nodes: '搜尋節點',
   switcher_enter_group: '進入 {{group}}',
   switcher_switch_group_tip: '切換 {{group}} 的節點',
+  pwa_update_available: '發現新版本',
+  pwa_reload: '立即重新整理',
 };
